@@ -7,6 +7,7 @@ import { BoardColumn } from "../components/BoardColumn";
 import * as boardsApi from "../api/boards";
 import { ApiError } from "../api/client";
 import { hasAtLeastRole } from "../permissions";
+import { connectSocket } from "../realtime";
 import type { ActivityEntry, BoardDetail, BoardMember } from "../types";
 
 export function BoardPage() {
@@ -53,6 +54,27 @@ export function BoardPage() {
 
   useEffect(() => {
     loadAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boardId]);
+
+  // Join this board's realtime "room" so that when someone else changes it
+  // (adds a card, moves one, renames a column...), the server tells us and
+  // we refresh. Leaving the page leaves the room so we stop getting events
+  // for a board we're no longer looking at.
+  useEffect(() => {
+    if (!boardId) return;
+    const socket = connectSocket();
+    socket.emit("board:join", boardId);
+
+    function handleChanged() {
+      loadAll();
+    }
+    socket.on("board:changed", handleChanged);
+
+    return () => {
+      socket.emit("board:leave", boardId);
+      socket.off("board:changed", handleChanged);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boardId]);
 

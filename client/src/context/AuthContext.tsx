@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { User } from "../types";
 import { apiFetch, setAccessToken } from "../api/client";
 import * as authApi from "../api/auth";
+import { disconnectSocket } from "../realtime";
 
 type AuthContextValue = {
   user: User | null;
@@ -48,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function logout() {
     await authApi.logout();
+    disconnectSocket();
     setUser(null);
   }
 

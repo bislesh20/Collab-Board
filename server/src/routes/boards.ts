@@ -6,6 +6,7 @@ import { boards, boardMembers, columns, cards, activityLogs, users } from "../db
 import { requireAuth } from "../middleware/auth.js";
 import { getBoardRole, hasAtLeastRole } from "../middleware/permissions.js";
 import { logActivity } from "../utils/activityLog.js";
+import { notifyBoardChanged } from "../utils/notifyBoardChanged.js";
 
 export const boardsRouter = Router();
 
@@ -120,6 +121,7 @@ boardsRouter.patch("/:boardId", async (req, res) => {
     .returning();
 
   await logActivity(req.params.boardId, req.user!.userId, "board.renamed", { name: parsed.data.name });
+  notifyBoardChanged(req, req.params.boardId);
   res.json({ ...updated, role });
 });
 
@@ -218,6 +220,7 @@ boardsRouter.post("/:boardId/members", async (req, res) => {
     email: user.email,
     role: parsed.data.role,
   });
+  notifyBoardChanged(req, req.params.boardId);
 
   res.status(201).json({ userId: user.id, name: user.name, email: user.email, role: parsed.data.role });
 });
@@ -246,6 +249,7 @@ boardsRouter.patch("/:boardId/members/:userId", async (req, res) => {
     .set({ role: parsed.data.role })
     .where(and(eq(boardMembers.boardId, req.params.boardId), eq(boardMembers.userId, req.params.userId)));
 
+  notifyBoardChanged(req, req.params.boardId);
   res.status(204).send();
 });
 
@@ -265,6 +269,7 @@ boardsRouter.delete("/:boardId/members/:userId", async (req, res) => {
     .delete(boardMembers)
     .where(and(eq(boardMembers.boardId, req.params.boardId), eq(boardMembers.userId, req.params.userId)));
 
+  notifyBoardChanged(req, req.params.boardId);
   res.status(204).send();
 });
 
@@ -300,5 +305,6 @@ boardsRouter.post("/:boardId/columns", async (req, res) => {
     .returning();
 
   await logActivity(req.params.boardId, req.user!.userId, "column.created", { name: column.name });
+  notifyBoardChanged(req, req.params.boardId);
   res.status(201).json(column);
 });

@@ -6,6 +6,7 @@ import { columns, cards } from "../db/schema.js";
 import { requireAuth } from "../middleware/auth.js";
 import { getBoardIdForColumn, getBoardRole, hasAtLeastRole } from "../middleware/permissions.js";
 import { logActivity } from "../utils/activityLog.js";
+import { notifyBoardChanged } from "../utils/notifyBoardChanged.js";
 
 export const columnsRouter = Router();
 columnsRouter.use(requireAuth);
@@ -37,6 +38,7 @@ columnsRouter.patch("/:columnId", async (req, res) => {
     .where(eq(columns.id, req.params.columnId))
     .returning();
 
+  notifyBoardChanged(req, boardId);
   res.json(updated);
 });
 
@@ -52,6 +54,7 @@ columnsRouter.delete("/:columnId", async (req, res) => {
   }
 
   await db.delete(columns).where(eq(columns.id, req.params.columnId));
+  notifyBoardChanged(req, boardId);
   res.status(204).send();
 });
 
@@ -93,5 +96,6 @@ columnsRouter.post("/:columnId/cards", async (req, res) => {
     .returning();
 
   await logActivity(boardId, req.user!.userId, "card.created", { title: card.title });
+  notifyBoardChanged(req, boardId);
   res.status(201).json(card);
 });

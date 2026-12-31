@@ -6,6 +6,7 @@ import { cards } from "../db/schema.js";
 import { requireAuth } from "../middleware/auth.js";
 import { getBoardIdForCard, getBoardIdForColumn, getBoardRole, hasAtLeastRole } from "../middleware/permissions.js";
 import { logActivity } from "../utils/activityLog.js";
+import { notifyBoardChanged } from "../utils/notifyBoardChanged.js";
 
 export const cardsRouter = Router();
 cardsRouter.use(requireAuth);
@@ -50,6 +51,7 @@ cardsRouter.patch("/:cardId", async (req, res) => {
 
   const action = parsed.data.columnId ? "card.moved" : "card.updated";
   await logActivity(boardId, req.user!.userId, action, { title: updated.title });
+  notifyBoardChanged(req, boardId);
 
   res.json(updated);
 });
@@ -67,5 +69,6 @@ cardsRouter.delete("/:cardId", async (req, res) => {
   await db.delete(cards).where(eq(cards.id, req.params.cardId));
 
   await logActivity(boardId, req.user!.userId, "card.deleted", { title: card?.title });
+  notifyBoardChanged(req, boardId);
   res.status(204).send();
 });

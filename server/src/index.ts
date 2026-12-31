@@ -2,12 +2,14 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import "dotenv/config";
+import { createServer } from "node:http";
 import { sql } from "drizzle-orm";
 import { db } from "./db/index.js";
 import { authRouter } from "./routes/auth.js";
 import { boardsRouter } from "./routes/boards.js";
 import { columnsRouter } from "./routes/columns.js";
 import { cardsRouter } from "./routes/cards.js";
+import { initSocket } from "./realtime/socket.js";
 
 const app = express();
 const PORT = process.env.PORT ?? 4000;
@@ -34,6 +36,12 @@ app.use("/api/boards", boardsRouter);
 app.use("/api/columns", columnsRouter);
 app.use("/api/cards", cardsRouter);
 
-app.listen(PORT, () => {
+// Socket.IO needs the raw http.Server to attach to (it handles the
+// WebSocket upgrade itself), so we create one explicitly and hand Express
+// to it as the request listener, instead of calling app.listen() directly.
+const httpServer = createServer(app);
+initSocket(httpServer, CLIENT_URL);
+
+httpServer.listen(PORT, () => {
   console.log(`Server listening on http://localhost:${PORT}`);
 });

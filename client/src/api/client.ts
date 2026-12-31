@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
+export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
 // The access token lives only in memory (a module-level variable), never
 // in localStorage — that avoids exposing it to any XSS that runs on the
@@ -9,6 +9,20 @@ let accessToken: string | null = null;
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
+}
+
+export function getAccessToken(): string | null {
+  return accessToken;
+}
+
+// Set once the Socket.IO connection is established (see realtime.ts). Sent
+// on every API request so the server knows which live connection to skip
+// when it broadcasts "something changed" to everyone viewing the same
+// board — the tab that made the change already updated its own screen.
+let socketId: string | null = null;
+
+export function setSocketId(id: string | null) {
+  socketId = id;
 }
 
 export class ApiError extends Error {
@@ -39,6 +53,7 @@ async function refreshAccessToken(): Promise<string | null> {
 export async function apiFetch(path: string, options: RequestInit = {}, isRetry = false): Promise<Response> {
   const headers = new Headers(options.headers);
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+  if (socketId) headers.set("X-Socket-Id", socketId);
   if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
 
   const res = await fetch(`${API_URL}${path}`, { ...options, headers, credentials: "include" });
