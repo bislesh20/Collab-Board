@@ -5,6 +5,9 @@ import "dotenv/config";
 import { sql } from "drizzle-orm";
 import { db } from "./db/index.js";
 import { authRouter } from "./routes/auth.js";
+import { boardsRouter } from "./routes/boards.js";
+import { columnsRouter } from "./routes/columns.js";
+import { cardsRouter } from "./routes/cards.js";
 
 const app = express();
 const PORT = process.env.PORT ?? 4000;
@@ -27,6 +30,9 @@ app.get("/api/health", async (_req, res) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/boards", boardsRouter);
+app.use("/api/columns", columnsRouter);
+app.use("/api/cards", cardsRouter);
 
 app.listen(PORT, () => {
   console.log(`Server listening on http://localhost:${PORT}`);
