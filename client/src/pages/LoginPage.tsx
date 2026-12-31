@@ -28,7 +28,7 @@ export function LoginPage() {
 
   return (
     <div className="auth-page">
-      <form className="auth-form" onSubmit={handleSubmit}>
+      <form className="auth-form card" onSubmit={handleSubmit}>
         <h1>Log in</h1>
         {error && <p className="form-error">{error}</p>}
         <label>
@@ -39,7 +39,7 @@ export function LoginPage() {
           Password
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </label>
-        <button type="submit" disabled={submitting}>
+        <button type="submit" className="btn-primary btn-block" disabled={submitting}>
           {submitting ? "Logging in..." : "Log in"}
         </button>
         <p>

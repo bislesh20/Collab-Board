@@ -238,7 +238,7 @@ export function BoardPage() {
           <Link to="/boards">← Boards</Link>
           <h1>{board.name}</h1>
         </div>
-        <span className="role-badge">{board.role}</span>
+        <span className="badge badge-primary">{board.role}</span>
       </header>
 
       {error && <p className="form-error">{error}</p>}
@@ -273,8 +273,10 @@ export function BoardPage() {
                   }}
                 />
                 <div className="add-column-form-actions">
-                  <button type="submit">Add column</button>
-                  <button type="button" className="ghost" onClick={() => setIsAddingColumn(false)}>
+                  <button type="submit" className="btn-primary">
+                    Add column
+                  </button>
+                  <button type="button" className="btn-ghost" onClick={() => setIsAddingColumn(false)}>
                     Cancel
                   </button>
                 </div>
@@ -282,7 +284,7 @@ export function BoardPage() {
             )}
 
             {canEdit && !isAddingColumn && (
-              <button className="add-column-trigger" onClick={() => setIsAddingColumn(true)}>
+              <button className="btn-outline-dashed add-column-trigger" onClick={() => setIsAddingColumn(true)}>
                 + Add column
               </button>
             )}
@@ -290,16 +292,18 @@ export function BoardPage() {
         </DndContext>
 
         <aside className="board-sidebar">
-          <section>
+          <section className="card">
             <h3>Members</h3>
             <ul className="member-list">
               {members.map((m) => (
-                <li key={m.userId}>
-                  <span>
-                    {m.name} <span className="muted">({m.role})</span>
+                <li key={m.userId} className="member-row">
+                  <span className="avatar">{m.name.charAt(0).toUpperCase()}</span>
+                  <span className="member-row-name">
+                    {m.name}
+                    <span className="muted">{m.role}</span>
                   </span>
                   {isOwner && m.role !== "owner" && (
-                    <button onClick={() => handleRemoveMember(m.userId)} aria-label="Remove member">
+                    <button className="btn-icon" onClick={() => handleRemoveMember(m.userId)} aria-label="Remove member">
                       ×
                     </button>
                   )}
@@ -307,7 +311,7 @@ export function BoardPage() {
               ))}
             </ul>
             {isOwner && (
-              <form className="inline-form" onSubmit={handleAddMember}>
+              <form className="invite-form" onSubmit={handleAddMember}>
                 <input
                   type="email"
                   placeholder="Email to invite"
@@ -318,23 +322,25 @@ export function BoardPage() {
                   <option value="editor">Editor</option>
                   <option value="viewer">Viewer</option>
                 </select>
-                <button type="submit">Invite</button>
+                <button type="submit" className="btn-primary btn-block">
+                  Invite
+                </button>
               </form>
             )}
           </section>
 
           {!activityHidden && (
-            <section>
+            <section className="card">
               <div className="section-header">
                 <h3>Activity</h3>
                 {isOwner && (
-                  <label className="activity-toggle" title="Whether other members can see this">
+                  <label className="switch" title="Whether other members can see this">
                     <input
                       type="checkbox"
                       checked={board.activityVisible}
                       onChange={handleToggleActivityVisible}
                     />
-                    Visible to members
+                    Visible
                   </label>
                 )}
               </div>

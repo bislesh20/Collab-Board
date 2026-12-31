@@ -24,7 +24,7 @@ export function CardItem({ card, onDelete, canEdit }: Props) {
       <span>{card.title}</span>
       {canEdit && (
         <button
-          className="card-delete"
+          className="btn-icon"
           onClick={(e) => {
             e.stopPropagation();
             onDelete(card.id);

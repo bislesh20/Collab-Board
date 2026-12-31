@@ -29,7 +29,7 @@ export function RegisterPage() {
 
   return (
     <div className="auth-page">
-      <form className="auth-form" onSubmit={handleSubmit}>
+      <form className="auth-form card" onSubmit={handleSubmit}>
         <h1>Create an account</h1>
         {error && <p className="form-error">{error}</p>}
         <label>
@@ -50,7 +50,7 @@ export function RegisterPage() {
             required
           />
         </label>
-        <button type="submit" disabled={submitting}>
+        <button type="submit" className="btn-primary btn-block" disabled={submitting}>
           {submitting ? "Creating account..." : "Register"}
         </button>
         <p>

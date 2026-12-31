@@ -16,12 +16,14 @@ type Props = {
 export function BoardColumn({ column, canEdit, onAddCard, onDeleteCard, onDeleteColumn }: Props) {
   const { setNodeRef } = useDroppable({ id: column.id });
   const [newCardTitle, setNewCardTitle] = useState("");
+  const [isAddingCard, setIsAddingCard] = useState(false);
 
   function handleAddCard(e: FormEvent) {
     e.preventDefault();
     if (!newCardTitle.trim()) return;
     onAddCard(column.id, newCardTitle.trim());
     setNewCardTitle("");
+    setIsAddingCard(false);
   }
 
   return (
@@ -29,7 +31,7 @@ export function BoardColumn({ column, canEdit, onAddCard, onDeleteCard, onDelete
       <div className="board-column-header">
         <h3>{column.name}</h3>
         {canEdit && (
-          <button className="column-delete" onClick={() => onDeleteColumn(column.id)} aria-label="Delete column">
+          <button className="btn-icon" onClick={() => onDeleteColumn(column.id)} aria-label="Delete column">
             ×
           </button>
         )}
@@ -43,16 +45,31 @@ export function BoardColumn({ column, canEdit, onAddCard, onDeleteCard, onDelete
         </SortableContext>
       </div>
 
-      {canEdit && (
+      {canEdit && isAddingCard && (
         <form className="inline-form" onSubmit={handleAddCard}>
           <input
+            autoFocus
             type="text"
-            placeholder="New card title"
+            placeholder="Card title"
             value={newCardTitle}
             onChange={(e) => setNewCardTitle(e.target.value)}
+            onBlur={() => {
+              if (!newCardTitle.trim()) setIsAddingCard(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setIsAddingCard(false);
+            }}
           />
-          <button type="submit">Add</button>
+          <button type="submit" className="btn-primary btn-sm">
+            Add
+          </button>
         </form>
+      )}
+
+      {canEdit && !isAddingCard && (
+        <button className="btn-ghost btn-sm btn-start" onClick={() => setIsAddingCard(true)}>
+          + Add a card
+        </button>
       )}
     </div>
   );
