@@ -5,6 +5,7 @@ import {
   text,
   timestamp,
   integer,
+  boolean,
   pgEnum,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
@@ -32,6 +33,9 @@ export const boards = pgTable("boards", {
   ownerId: uuid("owner_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
+  // Owner-controlled: when false, only the owner can see this board's
+  // activity log — editors/viewers have it hidden entirely.
+  activityVisible: boolean("activity_visible").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

@@ -10,6 +10,7 @@ export type BoardSummary = {
   id: string;
   name: string;
   ownerId: string;
+  activityVisible: boolean;
   createdAt: string;
   role: BoardRole;
 };

@@ -10,6 +10,40 @@ import { hasAtLeastRole } from "../permissions";
 import { connectSocket } from "../realtime";
 import type { ActivityEntry, BoardDetail, BoardMember } from "../types";
 
+// Turns a raw log row (e.g. action: "card.moved", details: '{"title":"Fix bug"}')
+// into one readable sentence fragment, instead of showing the raw action code.
+function describeActivity(entry: ActivityEntry): string {
+  const details = entry.details ? JSON.parse(entry.details) : {};
+  switch (entry.action) {
+    case "card.created":
+      return `created card "${details.title}"`;
+    case "card.moved":
+      return `moved card "${details.title}"`;
+    case "card.updated":
+      return `updated card "${details.title}"`;
+    case "card.deleted":
+      return `deleted card "${details.title}"`;
+    case "column.created":
+      return `created column "${details.name}"`;
+    case "board.renamed":
+      return `renamed the board to "${details.name}"`;
+    case "member.added":
+      return `added ${details.email} as ${details.role}`;
+    default:
+      return entry.action.replace(".", " ");
+  }
+}
+
+function formatRelativeTime(isoDate: string): string {
+  const seconds = Math.round((Date.now() - new Date(isoDate).getTime()) / 1000);
+  if (seconds < 60) return "just now";
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.round(hours / 24)}d ago`;
+}
+
 export function BoardPage() {
   const { boardId } = useParams<{ boardId: string }>();
   const navigate = useNavigate();
@@ -17,9 +51,13 @@ export function BoardPage() {
   const [board, setBoard] = useState<BoardDetail | null>(null);
   const [members, setMembers] = useState<BoardMember[]>([]);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
+  // True once we know the current user isn't allowed to see the activity
+  // log (the owner turned it off for everyone but themselves).
+  const [activityHidden, setActivityHidden] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [newColumnName, setNewColumnName] = useState("");
+  const [isAddingColumn, setIsAddingColumn] = useState(false);
   const [memberEmail, setMemberEmail] = useState("");
   const [memberRole, setMemberRole] = useState<"editor" | "viewer">("editor");
 
@@ -33,14 +71,26 @@ export function BoardPage() {
   async function loadAll() {
     if (!boardId) return;
     try {
-      const [boardData, memberData, activityData] = await Promise.all([
+      const [boardData, memberData] = await Promise.all([
         boardsApi.getBoard(boardId),
         boardsApi.listMembers(boardId),
-        boardsApi.listActivity(boardId),
       ]);
       setBoard(boardData);
       setMembers(memberData);
-      setActivity(activityData);
+
+      // Fetched separately: a 403 here just means "this board owner turned
+      // off the activity log for members like me" — not a real error.
+      try {
+        setActivity(await boardsApi.listActivity(boardId));
+        setActivityHidden(false);
+      } catch (activityErr) {
+        if (activityErr instanceof ApiError && activityErr.status === 403) {
+          setActivity([]);
+          setActivityHidden(true);
+        } else {
+          throw activityErr;
+        }
+      }
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
         navigate("/boards");
@@ -83,6 +133,7 @@ export function BoardPage() {
     if (!boardId || !newColumnName.trim()) return;
     await boardsApi.createColumn(boardId, newColumnName.trim());
     setNewColumnName("");
+    setIsAddingColumn(false);
     await loadAll();
   }
 
@@ -117,6 +168,14 @@ export function BoardPage() {
     if (!boardId) return;
     await boardsApi.removeMember(boardId, userId);
     await loadAll();
+  }
+
+  async function handleToggleActivityVisible() {
+    if (!boardId || !board) return;
+    const updated = await boardsApi.updateBoardSettings(boardId, {
+      activityVisible: !board.activityVisible,
+    });
+    setBoard({ ...board, activityVisible: updated.activityVisible });
   }
 
   // Drag-and-drop: this fires when a card is dropped. We figure out which
@@ -198,16 +257,34 @@ export function BoardPage() {
               />
             ))}
 
-            {canEdit && (
-              <form className="inline-form add-column-form" onSubmit={handleAddColumn}>
+            {canEdit && isAddingColumn && (
+              <form className="add-column-form" onSubmit={handleAddColumn}>
                 <input
+                  autoFocus
                   type="text"
-                  placeholder="New column name"
+                  placeholder="Column name"
                   value={newColumnName}
                   onChange={(e) => setNewColumnName(e.target.value)}
+                  onBlur={() => {
+                    if (!newColumnName.trim()) setIsAddingColumn(false);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setIsAddingColumn(false);
+                  }}
                 />
-                <button type="submit">Add column</button>
+                <div className="add-column-form-actions">
+                  <button type="submit">Add column</button>
+                  <button type="button" className="ghost" onClick={() => setIsAddingColumn(false)}>
+                    Cancel
+                  </button>
+                </div>
               </form>
+            )}
+
+            {canEdit && !isAddingColumn && (
+              <button className="add-column-trigger" onClick={() => setIsAddingColumn(true)}>
+                + Add column
+              </button>
             )}
           </div>
         </DndContext>
@@ -246,16 +323,37 @@ export function BoardPage() {
             )}
           </section>
 
-          <section>
-            <h3>Activity</h3>
-            <ul className="activity-list">
-              {activity.map((entry) => (
-                <li key={entry.id}>
-                  <strong>{entry.userName}</strong> {entry.action.replace(".", " ")}
-                </li>
-              ))}
-            </ul>
-          </section>
+          {!activityHidden && (
+            <section>
+              <div className="section-header">
+                <h3>Activity</h3>
+                {isOwner && (
+                  <label className="activity-toggle" title="Whether other members can see this">
+                    <input
+                      type="checkbox"
+                      checked={board.activityVisible}
+                      onChange={handleToggleActivityVisible}
+                    />
+                    Visible to members
+                  </label>
+                )}
+              </div>
+              {activity.length === 0 ? (
+                <p className="muted">No activity yet.</p>
+              ) : (
+                <ul className="activity-list">
+                  {activity.slice(0, 8).map((entry) => (
+                    <li key={entry.id}>
+                      <span>
+                        <strong>{entry.userName}</strong> {describeActivity(entry)}
+                      </span>
+                      <span className="activity-time">{formatRelativeTime(entry.createdAt)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
         </aside>
       </div>
     </div>

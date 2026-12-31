@@ -13,6 +13,12 @@ export const renameBoard = (boardId: string, name: string) =>
 
 export const deleteBoard = (boardId: string) => apiJson<void>(`/api/boards/${boardId}`, { method: "DELETE" });
 
+export const updateBoardSettings = (boardId: string, settings: { activityVisible: boolean }) =>
+  apiJson<BoardSummary>(`/api/boards/${boardId}/settings`, {
+    method: "PATCH",
+    body: JSON.stringify(settings),
+  });
+
 export const listMembers = (boardId: string) => apiJson<BoardMember[]>(`/api/boards/${boardId}/members`);
 
 export const addMember = (boardId: string, email: string, role: "editor" | "viewer") =>

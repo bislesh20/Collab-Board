@@ -134,6 +134,15 @@ select {
   margin-bottom: 16px;
 }
 
+.inline-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.inline-form button {
+  flex-shrink: 0;
+}
+
 .role-badge {
   text-transform: uppercase;
   font-size: 0.75em;
@@ -231,10 +240,46 @@ select {
   color: var(--danger);
 }
 
+.add-column-trigger {
+  width: 260px;
+  flex-shrink: 0;
+  height: fit-content;
+  text-align: left;
+  color: var(--text);
+  opacity: 0.7;
+  background: transparent;
+  border: 1px dashed var(--border);
+}
+
+.add-column-trigger:hover {
+  opacity: 1;
+  background: var(--surface);
+}
+
 .add-column-form {
   width: 260px;
   flex-shrink: 0;
+  display: flex;
   flex-direction: column;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.add-column-form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.add-column-form-actions button {
+  flex: 1;
+}
+
+button.ghost {
+  background: transparent;
+  border-color: transparent;
 }
 
 .board-sidebar {
@@ -257,6 +302,32 @@ select {
   margin-bottom: 8px;
 }
 
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+.section-header h3 {
+  margin-bottom: 0;
+}
+
+.activity-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75em;
+  opacity: 0.7;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.activity-toggle input {
+  cursor: pointer;
+}
+
 .member-list,
 .activity-list {
   list-style: none;
@@ -264,14 +335,37 @@ select {
   margin: 0 0 8px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 0.9em;
+  gap: 8px;
+  font-size: 0.85em;
 }
 
 .member-list li {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.activity-list {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.activity-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.3;
+  color: var(--text);
+  opacity: 0.85;
+}
+
+.activity-list strong {
+  color: var(--text-h);
+}
+
+.activity-time {
+  font-size: 0.85em;
+  opacity: 0.6;
 }
 
 .board-sidebar .inline-form {

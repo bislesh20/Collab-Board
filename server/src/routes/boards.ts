@@ -125,6 +125,32 @@ boardsRouter.patch("/:boardId", async (req, res) => {
   res.json({ ...updated, role });
 });
 
+// --- Board settings (owner only) -----------------------------------------------
+
+const updateSettingsSchema = z.object({ activityVisible: z.boolean() });
+
+boardsRouter.patch("/:boardId/settings", async (req, res) => {
+  const role = await getBoardRole(req.params.boardId, req.user!.userId);
+  if (!role) return res.status(404).json({ error: "Board not found" });
+  if (!hasAtLeastRole(role, "owner")) {
+    return res.status(403).json({ error: "Only the board owner can change board settings" });
+  }
+
+  const parsed = updateSettingsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0].message });
+  }
+
+  const [updated] = await db
+    .update(boards)
+    .set({ activityVisible: parsed.data.activityVisible })
+    .where(eq(boards.id, req.params.boardId))
+    .returning();
+
+  notifyBoardChanged(req, req.params.boardId);
+  res.json({ ...updated, role });
+});
+
 // --- Delete a board (owner only) -----------------------------------------------
 
 boardsRouter.delete("/:boardId", async (req, res) => {
@@ -138,11 +164,18 @@ boardsRouter.delete("/:boardId", async (req, res) => {
   res.status(204).send();
 });
 
-// --- Activity log for a board (any member can view) ----------------------------
+// --- Activity log for a board (hidden from non-owners if the owner turned it off) -
 
 boardsRouter.get("/:boardId/activity", async (req, res) => {
   const role = await getBoardRole(req.params.boardId, req.user!.userId);
   if (!role) return res.status(404).json({ error: "Board not found" });
+
+  if (role !== "owner") {
+    const board = await db.query.boards.findFirst({ where: eq(boards.id, req.params.boardId) });
+    if (!board?.activityVisible) {
+      return res.status(403).json({ error: "The board owner has turned off activity visibility" });
+    }
+  }
 
   const rows = await db
     .select({

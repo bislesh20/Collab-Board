@@ -1,0 +1,1 @@
+ALTER TABLE "boards" ADD COLUMN "activity_visible" boolean DEFAULT true NOT NULL;
