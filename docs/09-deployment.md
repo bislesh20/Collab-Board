@@ -74,11 +74,35 @@ dashboard, after the first deploy.
 
 ## Step-by-step: what you do in each dashboard
 
-### 1. Create the database (Neon)
-1. Go to [neon.tech](https://neon.tech) and sign up (no card required).
-2. Create a new project — any name, any region close to you.
-3. On the project dashboard, copy the **connection string** it gives you
-   (it looks like `postgres://<user>:<password>@<host>/<db>?sslmode=require`).
+### 1. Database (Neon) — already done
+Rather than clicking through Neon's website, this project was linked to an
+existing Neon project straight from the terminal using the **Neon CLI**:
+```bash
+npm i -g neon@latest
+neon login                 # opens a browser to sign in
+neon init -y --agent claude-code --org-id <org-id> --project-id <project-id>
+```
+`neon init` writes two things at the repo root:
+- **`neon.ts`** — committed to git. Declares which Neon services this
+  project's policy provisions. CollabBoard only declares Postgres (no
+  Object Storage, no Neon Realtime — this app has its own Socket.IO
+  server from Step 6).
+- **`.env.local`** — *not* committed (matches the `.env.*` gitignore
+  rule) — holds the real `DATABASE_URL` for this Neon project, pulled
+  down by the CLI. That's the value that goes into Render's
+  `DATABASE_URL` environment variable in step 3 below; open
+  `.env.local` locally to copy it rather than asking anyone to read it
+  out in chat, since it's a real credential.
+
+Migrations were already run against this database once, from `server/`,
+to confirm the connection works end-to-end:
+```bash
+DATABASE_URL="<the connection string from .env.local>" npx drizzle-kit migrate
+```
+
+If you ever need to redo this for a *different* Neon project, the same
+two commands (`neon login`, `neon init -y --agent <name> --org-id ...
+--project-id ...`) are all that's required — no dashboard clicking.
 
 ### 2. Create the backend (Render Web Service)
 1. Go to [render.com](https://render.com), sign up, and connect your
@@ -86,7 +110,7 @@ dashboard, after the first deploy.
 2. **New** → **Blueprint**, pick the `Collab-Board` repo. Render reads
    `render.yaml` and proposes both services — confirm.
 3. Once `collab-board-api` exists, open its **Environment** tab and set:
-   - `DATABASE_URL` → the Neon connection string from step 1.
+   - `DATABASE_URL` → the connection string from `.env.local` (step 1).
    - `CLIENT_URL` → leave blank for now (comes back to this in step 4).
 4. Trigger a manual deploy if it didn't start automatically. Watch the
    logs — the build step should show drizzle running migrations, then
