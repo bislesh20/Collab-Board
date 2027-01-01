@@ -3,7 +3,12 @@ services:
     name: collab-board-api
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build:server && npm run db:migrate
+    # `--include=dev` is required here: with NODE_ENV=production set below,
+    # plain `npm install` silently skips devDependencies — which is where
+    # typescript, @types/*, and drizzle-kit live, all needed to build and
+    # migrate. They're not needed at runtime (`npm run start:server`),
+    # only for this build step.
+    buildCommand: npm install --include=dev && npm run build:server && npm run db:migrate
     startCommand: npm run start:server
     healthCheckPath: /api/health
     envVars:
@@ -27,7 +32,10 @@ services:
   - type: web
     name: collab-board-client
     runtime: static
-    buildCommand: npm install && npm run build:client
+    # Same reasoning as the API service above: force devDependencies
+    # (vite, typescript) to install even if Render sets NODE_ENV=production
+    # for this build.
+    buildCommand: npm install --include=dev && npm run build:client
     staticPublishPath: client/dist
     envVars:
       # Set manually once the API service above has a URL.
