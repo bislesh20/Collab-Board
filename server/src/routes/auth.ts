@@ -10,6 +10,7 @@ import {
   hashRefreshToken,
   REFRESH_TOKEN_COOKIE,
   REFRESH_TOKEN_TTL_MS_EXPORT,
+  REFRESH_TOKEN_COOKIE_OPTIONS,
 } from "../utils/jwt.js";
 import { requireAuth } from "../middleware/auth.js";
 
@@ -39,9 +40,7 @@ async function issueTokens(res: import("express").Response, user: { id: string; 
   });
 
   res.cookie(REFRESH_TOKEN_COOKIE, refreshToken, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    ...REFRESH_TOKEN_COOKIE_OPTIONS,
     maxAge: REFRESH_TOKEN_TTL_MS_EXPORT,
   });
 
@@ -106,7 +105,7 @@ authRouter.post("/refresh", async (req, res) => {
   });
 
   if (!stored || stored.expiresAt < new Date()) {
-    res.clearCookie(REFRESH_TOKEN_COOKIE);
+    res.clearCookie(REFRESH_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE_OPTIONS);
     return res.status(401).json({ error: "Refresh token is invalid or expired" });
   }
 
@@ -128,7 +127,7 @@ authRouter.post("/logout", async (req, res) => {
   if (token) {
     await db.delete(refreshTokens).where(eq(refreshTokens.tokenHash, hashRefreshToken(token)));
   }
-  res.clearCookie(REFRESH_TOKEN_COOKIE);
+  res.clearCookie(REFRESH_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE_OPTIONS);
   res.status(204).send();
 });
 

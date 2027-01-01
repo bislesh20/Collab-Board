@@ -9,7 +9,11 @@
   ],
   "scripts": {
     "dev:server": "npm run dev --workspace=server",
-    "dev:client": "npm run dev --workspace=client"
+    "dev:client": "npm run dev --workspace=client",
+    "build:server": "npm run build --workspace=server",
+    "build:client": "npm run build --workspace=client",
+    "start:server": "npm run start --workspace=server",
+    "db:migrate": "npm run db:migrate --workspace=server"
   },
   "allowScripts": {
     "esbuild@0.28.2": true

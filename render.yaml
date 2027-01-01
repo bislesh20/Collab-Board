@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: collab-board-api
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build:server && npm run db:migrate
+    startCommand: npm run start:server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      # Set manually in the Render dashboard, once the static site exists,
+      # to that site's URL (e.g. https://collab-board-client.onrender.com).
+      - key: CLIENT_URL
+        sync: false
+      # Set manually to your Neon (or other managed Postgres) connection
+      # string — see docs/09-deployment.md.
+      - key: DATABASE_URL
+        sync: false
+      # A long random string. Render can generate one for you when you
+      # create this env var in the dashboard ("Generate").
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+
+  - type: web
+    name: collab-board-client
+    runtime: static
+    buildCommand: npm install && npm run build:client
+    staticPublishPath: client/dist
+    envVars:
+      # Set manually once the API service above has a URL.
+      - key: VITE_API_URL
+        sync: false
+    routes:
+      # Client-side routing (React Router): any path that isn't a real
+      # file should still load index.html, so refreshing /boards/123
+      # doesn't 404.
+      - type: rewrite
+        source: /*
+        destination: /index.html

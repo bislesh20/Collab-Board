@@ -38,3 +38,19 @@ export function hashRefreshToken(token: string): string {
 
 export const REFRESH_TOKEN_COOKIE = "refreshToken";
 export const REFRESH_TOKEN_TTL_MS_EXPORT = REFRESH_TOKEN_TTL_MS;
+
+// In development the API and client are on the same site (both
+// localhost), so `sameSite: "lax"` is enough and works over plain HTTP.
+// In production they're on two different domains (e.g. the API on
+// Render, the client on Vercel/Render static hosting), which is
+// "cross-site" as far as the browser is concerned — that requires
+// `sameSite: "none"`, which in turn only works when `secure: true`
+// (HTTPS), since browsers refuse to send a SameSite=None cookie over
+// plain HTTP.
+const isProduction = process.env.NODE_ENV === "production";
+
+export const REFRESH_TOKEN_COOKIE_OPTIONS = {
+  httpOnly: true,
+  sameSite: isProduction ? ("none" as const) : ("lax" as const),
+  secure: isProduction,
+};
